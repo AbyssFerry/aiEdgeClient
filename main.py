@@ -1,46 +1,28 @@
-from langchain_openai import ChatOpenAI
-from pydantic import SecretStr
-from config import config
-from tools import get_current_time
+"""FastAPI 聊天服务启动入口"""
 
-def main():
-    # 配置本地部署的模型，绑定工具
-    llm = ChatOpenAI(
-        model=config.model_name,
-        base_url=config.base_url,
-        api_key=SecretStr(config.api_key),
-        temperature=config.temperature,
-    ).bind_tools([get_current_time])
-    
-    print("AI 对话助手已启动（输入 'exit' 或 'quit' 退出）")
-    print()
-    
-    while True:
-        try:
-            # 获取用户输入
-            user_input = input("你: ").strip()
-            
-            if user_input.lower() in ['exit', 'quit', '退出']:
-                print("再见！")
-                break
-            
-            if not user_input:
-                continue
-            
-            # 流式输出
-            print("AI: ", end="", flush=True)
-            for chunk in llm.stream(user_input):
-                print(chunk.content, end="", flush=True)
-            print()  # 换行
-            print()
-            
-        except KeyboardInterrupt:
-            print("\n再见！")
-            break
-        except Exception as e:
-            print(f"错误: {e}")
-            print()
+import os
+import sys
+
+from core.config import get_api_config
+from api.app import app
+
+
+def _ensure_stream(stream_name: str) -> None:
+    """Make sure sys.stdout/sys.stderr exist for uvicorn's logging setup."""
+
+    stream = getattr(sys, stream_name, None)
+    if stream is not None:
+        return
+
+    devnull = open(os.devnull, "w", encoding="utf-8")
+    setattr(sys, stream_name, devnull)
+
+
+for _name in ("stdout", "stderr"):
+    _ensure_stream(_name)
 
 
 if __name__ == "__main__":
-    main()
+    import uvicorn
+    api_config = get_api_config()
+    uvicorn.run(app, host=api_config.host, port=api_config.port)

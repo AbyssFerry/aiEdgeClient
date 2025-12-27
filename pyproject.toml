@@ -1,11 +1,14 @@
 [project]
-name = "ai-edge-client"
-version = "0.1.0"
-description = "Add your description here"
+name = "llm-chat"
+version = "0.2.0"
+description = "智能聊天系统 - 支持工具调用和对话摘要"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
-    "langchain>=1.2.0",
-    "langchain-openai>=1.1.6",
-    "python-dotenv>=1.0.0",
+    "fastapi>=0.121.1",
+    "langchain>=1.0.3",
+    "langchain-openai>=1.1.0",
+    "langgraph>=1.0.2",
+    "langgraph-checkpoint-sqlite>=3.0.0",
+    "uvicorn>=0.38.0",
 ]

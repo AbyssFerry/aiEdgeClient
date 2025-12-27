@@ -1,0 +1,1306 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LLM Chat API",
+    "description": "基于大型语言模型的聊天 API 服务",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/chat": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "单次聊天完成",
+        "description": "根据用户输入生成一次性助手回复，并写入对应 thread_id 的上下文。",
+        "operationId": "chat_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ChatResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/stream": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "流式聊天完成（SSE）",
+        "description": "以 text/event-stream 输出 start/message/ping/error/end 事件，客户端可实时接收模型回复。",
+        "operationId": "chat_stream_chat_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SSE stream that emits start/message/ping/error/end events as chat progresses.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$defs": {
+                    "SSEEndEvent": {
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "completed",
+                            "error_completed"
+                          ],
+                          "title": "Status",
+                          "description": "完成状态"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "title": "Timestamp",
+                          "description": "时间戳"
+                        },
+                        "thread_id": {
+                          "type": "string",
+                          "title": "Thread Id",
+                          "description": "会话线程ID"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "timestamp",
+                        "thread_id"
+                      ],
+                      "title": "SSEEndEvent",
+                      "description": "SSE 结束事件"
+                    },
+                    "SSEErrorEvent": {
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "title": "Code",
+                          "description": "错误代码"
+                        },
+                        "message": {
+                          "type": "string",
+                          "title": "Message",
+                          "description": "错误信息"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "title": "Timestamp",
+                          "description": "时间戳"
+                        },
+                        "thread_id": {
+                          "type": "string",
+                          "title": "Thread Id",
+                          "description": "会话线程ID"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "timestamp",
+                        "thread_id"
+                      ],
+                      "title": "SSEErrorEvent",
+                      "description": "SSE 错误事件"
+                    },
+                    "SSEMessageEvent": {
+                      "properties": {
+                        "content": {
+                          "type": "string",
+                          "title": "Content",
+                          "description": "消息内容"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "title": "Timestamp",
+                          "description": "时间戳"
+                        },
+                        "thread_id": {
+                          "type": "string",
+                          "title": "Thread Id",
+                          "description": "会话线程ID"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "content",
+                        "timestamp",
+                        "thread_id"
+                      ],
+                      "title": "SSEMessageEvent",
+                      "description": "SSE 消息事件"
+                    },
+                    "SSEPingEvent": {
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "ping",
+                          "title": "Status",
+                          "description": "心跳状态"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "title": "Timestamp",
+                          "description": "时间戳"
+                        },
+                        "thread_id": {
+                          "type": "string",
+                          "title": "Thread Id",
+                          "description": "会话线程ID"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "timestamp",
+                        "thread_id"
+                      ],
+                      "title": "SSEPingEvent",
+                      "description": "SSE 心跳事件"
+                    },
+                    "SSEStartEvent": {
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "connected",
+                          "title": "Status",
+                          "description": "连接状态"
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "title": "Timestamp",
+                          "description": "时间戳"
+                        },
+                        "thread_id": {
+                          "type": "string",
+                          "title": "Thread Id",
+                          "description": "会话线程ID"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "timestamp",
+                        "thread_id"
+                      ],
+                      "title": "SSEStartEvent",
+                      "description": "SSE 开始事件"
+                    }
+                  },
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "start",
+                        "message",
+                        "ping",
+                        "error",
+                        "end"
+                      ],
+                      "title": "Event",
+                      "description": "SSE 事件类型。"
+                    },
+                    "data": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/SSEStartEvent"
+                        },
+                        {
+                          "$ref": "#/components/schemas/SSEMessageEvent"
+                        },
+                        {
+                          "$ref": "#/components/schemas/SSEPingEvent"
+                        },
+                        {
+                          "$ref": "#/components/schemas/SSEErrorEvent"
+                        },
+                        {
+                          "$ref": "#/components/schemas/SSEEndEvent"
+                        }
+                      ],
+                      "title": "Data",
+                      "description": "序列化为 SSE 数据字段的事件负载。"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "title": "ChatStreamServerSentEvent",
+                  "description": "单个事件负载，通过 SSE 流发送。"
+                },
+                "examples": {
+                  "start": {
+                    "summary": "连接已建立，SSE 准备就绪",
+                    "value": "event: start\ndata: {\"status\": \"connected\", \"timestamp\": \"2024-01-01T00:00:00Z\", \"thread_id\": \"thread_demo\"}\n\n"
+                  },
+                  "message": {
+                    "summary": "助手发送聊天消息块",
+                    "value": "event: message\ndata: {\"content\": \"Hi there\", \"timestamp\": \"2024-01-01T00:00:01Z\", \"thread_id\": \"thread_demo\"}\n\n"
+                  },
+                  "ping": {
+                    "summary": "保持连接的心跳帧",
+                    "value": "event: ping\ndata: {\"status\": \"ping\", \"timestamp\": \"2024-01-01T00:00:05Z\", \"thread_id\": \"thread_demo\"}\n\n"
+                  },
+                  "error": {
+                    "summary": "服务器报告可恢复的错误",
+                    "value": "event: error\ndata: {\"code\": 1004, \"message\": \"流式处理失败\", \"timestamp\": \"2024-01-01T00:00:03Z\", \"thread_id\": \"thread_demo\"}\n\n"
+                  },
+                  "end": {
+                    "summary": "会话流已完成",
+                    "value": "event: end\ndata: {\"status\": \"completed\", \"timestamp\": \"2024-01-01T00:00:02Z\", \"thread_id\": \"thread_demo\"}\n\n"
+                  }
+                }
+              }
+            },
+            "summary": "Chat SSE envelope"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/summary": {
+      "post": {
+        "tags": [
+          "Summary"
+        ],
+        "summary": "获取缓存的对话摘要",
+        "description": "读取指定 thread_id 的最新摘要，如果不存在则返回占位信息。",
+        "operationId": "get_summary_summary_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SummaryResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/llm/init": {
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "通过 API Key 初始化或重置模型",
+        "description": "按需在运行期注入 LLM API Key, 并初始化所有路由使用的模型实例。",
+        "operationId": "initialize_llm_llm_init_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LLMInitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_LLMInitResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tools/tavily/init": {
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "设置联网搜索 (Tavily) API Key",
+        "description": "用于在运行期写入/更新 Tavily API Key, web_search 工具会即时生效。",
+        "operationId": "initialize_tavily_tools_tavily_init_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TavilyInitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_TavilyInitResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/threads": {
+      "get": {
+        "tags": [
+          "Threads"
+        ],
+        "summary": "列出所有会话线程",
+        "description": "查询 checkpoint 数据库，按最新 checkpoint 排序返回所有线程列表。",
+        "operationId": "list_threads_threads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ThreadListResponse_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/threads/{thread_id}/messages": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "summary": "检索会话历史记录",
+        "description": "返回指定 thread_id 的全部消息（过滤 summarize 节点和 tool 调用）。",
+        "operationId": "get_thread_history_threads__thread_id__messages_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ConversationHistoryResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "服务健康检查",
+        "description": "用于负载均衡或监控确认 API 服务是否存活。",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_dict_"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiResponse_ChatResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "业务状态码，非HTTP状态码",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "响应数据"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ChatResponse]"
+      },
+      "ApiResponse_ConversationHistoryResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "业务状态码，非HTTP状态码",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationHistoryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "响应数据"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ConversationHistoryResponse]"
+      },
+      "ApiResponse_LLMInitResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "业务状态码，非HTTP状态码",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LLMInitResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "响应数据"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[LLMInitResponse]"
+      },
+      "ApiResponse_SummaryResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "业务状态码，非HTTP状态码",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "响应数据"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[SummaryResponse]"
+      },
+      "ApiResponse_TavilyInitResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "业务状态码，非HTTP状态码",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TavilyInitResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "响应数据"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[TavilyInitResponse]"
+      },
+      "ApiResponse_ThreadListResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "业务状态码，非HTTP状态码",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThreadListResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "响应数据"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[ThreadListResponse]"
+      },
+      "ApiResponse_dict_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "业务状态码，非HTTP状态码",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "响应消息",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data",
+            "description": "响应数据"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse[dict]"
+      },
+      "ChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "用户输入的消息"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID",
+            "default": "default_thread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatRequest",
+        "description": "聊天请求模型"
+      },
+      "ChatResponse": {
+        "properties": {
+          "response": {
+            "type": "string",
+            "title": "Response",
+            "description": "回复内容"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "response",
+          "thread_id"
+        ],
+        "title": "ChatResponse",
+        "description": "聊天响应模型"
+      },
+      "ChatStreamServerSentEvent": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "start",
+              "message",
+              "ping",
+              "error",
+              "end"
+            ],
+            "title": "Event",
+            "description": "SSE 事件类型。"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SSEStartEvent"
+              },
+              {
+                "$ref": "#/components/schemas/SSEMessageEvent"
+              },
+              {
+                "$ref": "#/components/schemas/SSEPingEvent"
+              },
+              {
+                "$ref": "#/components/schemas/SSEErrorEvent"
+              },
+              {
+                "$ref": "#/components/schemas/SSEEndEvent"
+              }
+            ],
+            "title": "Data",
+            "description": "序列化为 SSE 数据字段的事件负载。"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "data"
+        ],
+        "title": "ChatStreamServerSentEvent",
+        "description": "单个事件负载，通过 SSE 流发送。"
+      },
+      "ConversationHistoryResponse": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "摘要内容"
+          },
+          "has_summary": {
+            "type": "boolean",
+            "title": "Has Summary",
+            "description": "是否有摘要",
+            "default": false
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageRecord"
+            },
+            "type": "array",
+            "title": "Messages",
+            "description": "消息列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id"
+        ],
+        "title": "ConversationHistoryResponse",
+        "description": "单个会话的历史消息响应"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LLMInitRequest": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model",
+            "description": "LLM 模型名称"
+          },
+          "base_url": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Base Url",
+            "description": "LLM 服务基础 URL"
+          },
+          "api_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Api Key",
+            "description": "用于调用上游 LLM 的 API Key"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature",
+            "description": "LLM 温度参数"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "base_url",
+          "api_key"
+        ],
+        "title": "LLMInitRequest",
+        "description": "请求载体: 运行期写入 LLM 访问配置"
+      },
+      "LLMInitResponse": {
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "title": "Model Name",
+            "description": "当前使用的模型名称"
+          },
+          "initialized_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Initialized At",
+            "description": "模型完成初始化的时间"
+          },
+          "reinitialized": {
+            "type": "boolean",
+            "title": "Reinitialized",
+            "description": "是否为重新初始化"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_name",
+          "initialized_at",
+          "reinitialized"
+        ],
+        "title": "LLMInitResponse",
+        "description": "响应: 模型初始化结果"
+      },
+      "MessageRecord": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "消息ID"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "description": "消息角色"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "消息内容"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "消息类型"
+          },
+          "tool_calls": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Calls",
+            "description": "工具调用信息"
+          },
+          "additional_kwargs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Additional Kwargs",
+            "description": "附加参数"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "MessageRecord",
+        "description": "用于返回给前端的消息记录"
+      },
+      "SSEEndEvent": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "error_completed"
+            ],
+            "title": "Status",
+            "description": "完成状态"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "时间戳"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "timestamp",
+          "thread_id"
+        ],
+        "title": "SSEEndEvent",
+        "description": "SSE 结束事件"
+      },
+      "SSEErrorEvent": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "description": "错误代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "错误信息"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "时间戳"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "timestamp",
+          "thread_id"
+        ],
+        "title": "SSEErrorEvent",
+        "description": "SSE 错误事件"
+      },
+      "SSEMessageEvent": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "消息内容"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "时间戳"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content",
+          "timestamp",
+          "thread_id"
+        ],
+        "title": "SSEMessageEvent",
+        "description": "SSE 消息事件"
+      },
+      "SSEPingEvent": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ping",
+            "title": "Status",
+            "description": "心跳状态"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "时间戳"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "timestamp",
+          "thread_id"
+        ],
+        "title": "SSEPingEvent",
+        "description": "SSE 心跳事件"
+      },
+      "SSEStartEvent": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "connected",
+            "title": "Status",
+            "description": "连接状态"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp",
+            "description": "时间戳"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "timestamp",
+          "thread_id"
+        ],
+        "title": "SSEStartEvent",
+        "description": "SSE 开始事件"
+      },
+      "SummaryRequest": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID",
+            "default": "default_thread"
+          }
+        },
+        "type": "object",
+        "title": "SummaryRequest",
+        "description": "摘要请求模型"
+      },
+      "SummaryResponse": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "摘要内容"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          },
+          "has_summary": {
+            "type": "boolean",
+            "title": "Has Summary",
+            "description": "是否有摘要"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "thread_id",
+          "has_summary"
+        ],
+        "title": "SummaryResponse",
+        "description": "摘要响应模型"
+      },
+      "TavilyInitRequest": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Api Key",
+            "description": "用于 Tavily 搜索服务的 API Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_key"
+        ],
+        "title": "TavilyInitRequest",
+        "description": "请求载体: 注入 Tavily 搜索 API Key"
+      },
+      "TavilyInitResponse": {
+        "properties": {
+          "initialized_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Initialized At",
+            "description": "完成写入的时间 (UTC)"
+          },
+          "reinitialized": {
+            "type": "boolean",
+            "title": "Reinitialized",
+            "description": "是否覆盖了已有的 Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "initialized_at",
+          "reinitialized"
+        ],
+        "title": "TavilyInitResponse",
+        "description": "响应: Tavily Key 初始化结果"
+      },
+      "ThreadInfo": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "description": "会话线程ID"
+          },
+          "last_checkpoint_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checkpoint Id",
+            "description": "最后检查点ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id"
+        ],
+        "title": "ThreadInfo",
+        "description": "线程基本信息"
+      },
+      "ThreadListResponse": {
+        "properties": {
+          "threads": {
+            "items": {
+              "$ref": "#/components/schemas/ThreadInfo"
+            },
+            "type": "array",
+            "title": "Threads",
+            "description": "线程列表"
+          }
+        },
+        "type": "object",
+        "title": "ThreadListResponse",
+        "description": "线程列表响应"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
