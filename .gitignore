@@ -7,5 +7,7 @@ wheels/
 *.egg-info
 
 # Virtual environments
-.venv
+.venv/
 doc/
+.env/
+llm_chat/
